@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IronClaw</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'MS Sans Serif', sans-serif;
+            background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 0;
+        }
+
+        /* Main Window */
+        #chat-container {
+            width: 100%;
+            height: 100%;
+            background: #eceff5;
+            border: 1px solid #a0a0a0;
+            border-radius: 0;
+            box-shadow: none;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Title Bar */
+        .title-bar {
+            background: linear-gradient(90deg, #0078d4 0%, #1084d7 100%);
+            color: white;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: move;
+            user-select: none;
+        }
+
+        .title-bar-buttons {
+            display: flex;
+            gap: 4px;
+        }
+
+        .title-btn {
+            width: 24px;
+            height: 20px;
+            background: #0078d4;
+            border: 1px solid #005a9e;
+            color: white;
+            cursor: pointer;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .title-btn:hover {
+            background: #1084d7;
+        }
+
+        .title-btn.close:hover {
+            background: #d32f2f;
+        }
+
+        /* Menu Bar */
+        .menu-bar {
+            background: #eceff5;
+            border-bottom: 1px solid #c5cbcc;
+            padding: 0;
+            display: flex;
+            font-size: 12px;
+        }
+
+        .menu-item {
+            padding: 6px 12px;
+            cursor: pointer;
+            border-right: 1px solid #c5cbcc;
+            transition: background 0.2s;
+        }
+
+        .menu-item:hover {
+            background: #d9e4f0;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            background: #eceff5;
+            border-bottom: 1px solid #c5cbcc;
+            padding: 8px 12px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .toolbar-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            font-size: 11px;
+            color: #333;
+            transition: opacity 0.2s;
+            text-align: center;
+            max-width: 50px;
+        }
+
+        .toolbar-btn:hover {
+            opacity: 0.7;
+        }
+
+        .toolbar-icon {
+            width: 32px;
+            height: 32px;
+            background: #e8eef7;
+            border: 1px solid #b0b8c1;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+
+        /* Main Content Area */
+        .content-area {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Chat Box */
+        #chat {
+            flex: 1;
+            padding: 12px;
+            overflow-y: auto;
+            background: white;
+            border-right: 1px solid #c5cbcc;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .msg {
+            margin: 6px 0;
+            display: flex;
+            word-wrap: break-word;
+            word-break: break-word;
+        }
+
+        .msg-content {
+            max-width: 85%;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .msg.user .msg-content {
+            background: linear-gradient(135deg, #0078d4, #1084d7);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 0;
+        }
+
+        .msg.bot .msg-content {
+            background: #e8f0f8;
+            color: #333;
+            border-bottom-left-radius: 0;
+        }
+
+        .msg.bot.typing .msg-content {
+            background: #d0dce6;
+            font-style: italic;
+        }
+
+        /* Contact Avatar Panel */
+        .contact-panel {
+            width: 120px;
+            background: #f2f5f8;
+            border-left: 1px solid #c5cbcc;
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            overflow-y: auto;
+            font-size: 12px;
+        }
+
+        .avatar {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .avatar.bot {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .contact-name {
+            text-align: center;
+            color: #333;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        /* Input Area */
+        .input-area {
+            background: #eceff5;
+            border-top: 1px solid #c5cbcc;
+            padding: 8px;
+        }
+
+        .formatting-bar {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 6px;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .format-btn {
+            background: white;
+            border: 1px solid #b0b8c1;
+            padding: 4px 8px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: background 0.2s;
+            font-weight: bold;
+        }
+
+        .format-btn:hover {
+            background: #f0f0f0;
+        }
+
+        .emoji-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 4px;
+        }
+
+        #message {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #b0b8c1;
+            border-radius: 2px;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 13px;
+            resize: none;
+            max-height: 80px;
+        }
+
+        #message:focus {
+            outline: none;
+            border-color: #0078d4;
+            box-shadow: 0 0 2px #0078d4;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 4px;
+            margin-top: 6px;
+            justify-content: flex-end;
+        }
+
+        #send-btn,
+        #new-chat-btn,
+        #nudge-btn {
+            padding: 6px 16px;
+            border: 1px solid #b0b8c1;
+            background: #eceff5;
+            cursor: pointer;
+            border-radius: 2px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            transition: background 0.2s;
+        }
+
+        #send-btn:hover,
+        #new-chat-btn:hover,
+        #nudge-btn:hover {
+            background: #d9e4f0;
+        }
+
+        #send-btn:active,
+        #new-chat-btn:active,
+        #nudge-btn:active {
+            background: #c5cbcc;
+        }
+
+        /* Nudge Animation */
+        @keyframes nudge {
+            0%, 100% {
+                transform: translate(0, 0);
+            }
+            10% {
+                transform: translate(-10px, -10px);
+            }
+            20% {
+                transform: translate(10px, 10px);
+            }
+            30% {
+                transform: translate(-10px, 10px);
+            }
+            40% {
+                transform: translate(10px, -10px);
+            }
+            50% {
+                transform: translate(-10px, -10px);
+            }
+            60% {
+                transform: translate(10px, 10px);
+            }
+            70% {
+                transform: translate(-10px, 10px);
+            }
+            80% {
+                transform: translate(10px, -10px);
+            }
+            90% {
+                transform: translate(-5px, -5px);
+            }
+        }
+
+        #chat-container.nudging {
+            animation: nudge 0.5s ease-in-out;
+        }
+
+        /* Scrollbar Styling */
+        #chat::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        #chat::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        #chat::-webkit-scrollbar-thumb {
+            background: #b0b8c1;
+            border-radius: 6px;
+        }
+
+        #chat::-webkit-scrollbar-thumb:hover {
+            background: #a0a8b1;
+        }
+
+        /* Markdown rendering inside bot bubbles */
+        .msg.bot .msg-content h1,
+        .msg.bot .msg-content h2,
+        .msg.bot .msg-content h3 {
+            font-size: 13px;
+            font-weight: bold;
+            margin: 8px 0 4px;
+            color: #1a3a5c;
+        }
+        .msg.bot .msg-content p {
+            margin: 4px 0;
+        }
+        .msg.bot .msg-content ul,
+        .msg.bot .msg-content ol {
+            padding-left: 18px;
+            margin: 4px 0;
+        }
+        .msg.bot .msg-content li {
+            margin: 2px 0;
+        }
+        .msg.bot .msg-content code {
+            background: #d0dce6;
+            border-radius: 3px;
+            padding: 1px 4px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+        }
+        .msg.bot .msg-content pre {
+            background: #d0dce6;
+            border-radius: 4px;
+            padding: 8px;
+            overflow-x: auto;
+            margin: 6px 0;
+        }
+        .msg.bot .msg-content pre code {
+            background: none;
+            padding: 0;
+        }
+        .msg.bot .msg-content strong { font-weight: bold; }
+        .msg.bot .msg-content em { font-style: italic; }
+        .msg.bot .msg-content hr {
+            border: none;
+            border-top: 1px solid #b0bec5;
+            margin: 6px 0;
+        }
+
+        /* Status Indicator */
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4caf50;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+        /* Thinking indicator */
+        .thinking-bubble .msg-content {
+            background: #e8f0f8;
+            color: #666;
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+        }
+        .thinking-dots span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #0078d4;
+            animation: dot-bounce 1.2s infinite ease-in-out;
+        }
+        .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dot-bounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40%            { transform: scale(1);   opacity: 1;   }
+        }
+    </style>
+</head>
+<body>
+    <div id="chat-container">
+        <!-- Title Bar -->
+        <div class="title-bar">
+            <span><img src="https://near.ai/wp-content/uploads/2026/03/ironclaw-nearai-%E2%80%93-2.png" style="height:20px;vertical-align:middle;margin-right:6px;border-radius:3px;"> IronClaw</span>
+            <div class="title-bar-buttons">
+                <div class="title-btn">_</div>
+                <div class="title-btn">□</div>
+                <div class="title-btn close">✕</div>
+            </div>
+        </div>
+
+        <!-- Menu Bar -->
+        <div class="menu-bar">
+            <div class="menu-item">File</div>
+            <div class="menu-item">Edit</div>
+            <div class="menu-item">Actions</div>
+            <div class="menu-item">Tools</div>
+            <div class="menu-item">Help</div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="toolbar-btn" title="Invite">
+                <div class="toolbar-icon">👥</div>
+                <span>Invite</span>
+            </div>
+            <div class="toolbar-btn" title="Send Files">
+                <div class="toolbar-icon">📁</div>
+                <span>Files</span>
+            </div>
+            <div class="toolbar-btn" title="Video Call">
+                <div class="toolbar-icon">🎥</div>
+                <span>Video</span>
+            </div>
+            <div class="toolbar-btn" title="Voice Call">
+                <div class="toolbar-icon">🎤</div>
+                <span>Voice</span>
+            </div>
+            <div class="toolbar-btn" title="Activities">
+                <div class="toolbar-icon">🎮</div>
+                <span>Games</span>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            <!-- Chat Area -->
+            <div id="chat"></div>
+
+            <!-- Contact Panel -->
+            <div class="contact-panel">
+                <div class="avatar bot" style="background:none;border:none;box-shadow:none;">
+                    <img src="https://near.ai/wp-content/uploads/2026/03/ironclaw-nearai-%E2%80%93-2.png" style="width:80px;height:80px;object-fit:contain;border-radius:4px;">
+                </div>
+                <div class="contact-name">IronClaw AI</div>
+                <div class="status-indicator"></div>
+                <span style="font-size: 11px; color: #0078d4;">Online</span>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <div class="formatting-bar">
+                <button class="format-btn" title="Bold">B</button>
+                <button class="format-btn" title="Italic">I</button>
+                <button class="format-btn" title="Underline">U</button>
+                <span style="margin-left: 4px;">|</span>
+                <button class="emoji-btn" title="Emoticon">😊</button>
+                <button class="emoji-btn" title="Voice Clip">🎵</button>
+            </div>
+            <textarea id="message" placeholder="Type a message..." rows="3"></textarea>
+            <div class="button-row">
+                <button id="nudge-btn">Nudge</button>
+                <button id="new-chat-btn">New Chat</button>
+                <button id="send-btn">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let threadId = null;
+        let isWaitingForResponse = false;
+
+        function appendMessage(role, content, typing = false) {
+            const chat = document.getElementById("chat");
+            const div = document.createElement("div");
+            div.classList.add("msg", role);
+
+            const contentDiv = document.createElement("div");
+            contentDiv.classList.add("msg-content");
+
+            div.appendChild(contentDiv);
+            chat.appendChild(div);
+
+            if (role === "bot" && typing) {
+                // Type out plain text first, then render markdown when done
+                div.classList.add("typing");
+                let i = 0;
+                const interval = setInterval(() => {
+                    i += 3; // advance 3 chars per tick for speed
+                    if (i >= content.length) {
+                        i = content.length;
+                        clearInterval(interval);
+                        div.classList.remove("typing");
+                        contentDiv.innerHTML = marked.parse(content);
+                    } else {
+                        contentDiv.textContent = content.substring(0, i) + "▌";
+                    }
+                    chat.scrollTop = chat.scrollHeight;
+                }, 16);
+            } else if (role === "bot") {
+                contentDiv.innerHTML = marked.parse(content);
+                chat.scrollTop = chat.scrollHeight;
+            } else {
+                contentDiv.textContent = content;
+                chat.scrollTop = chat.scrollHeight;
+            }
+        }
+
+        async function createThread() {
+            try {
+                const res = await fetch("/thread/new", { method: "POST" });
+                if (!res.ok) throw new Error("Failed to create thread");
+                const data = await res.json();
+                threadId = data.id;
+                document.getElementById("chat").innerHTML = "";
+                appendMessage("bot", "New chat started! How can I help you?");
+                isWaitingForResponse = false;
+            } catch (error) {
+                console.error("Error creating thread:", error);
+                appendMessage("bot", "Error: Could not start new chat. Please try again.");
+            }
+        }
+
+        function showThinking() {
+            const chat = document.getElementById("chat");
+            const div = document.createElement("div");
+            div.classList.add("msg", "bot", "thinking-bubble");
+            div.id = "thinking-indicator";
+            div.innerHTML = `<div class="msg-content">
+                Thinking
+                <span class="thinking-dots">
+                    <span></span><span></span><span></span>
+                </span>
+            </div>`;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function hideThinking() {
+            const el = document.getElementById("thinking-indicator");
+            if (el) el.remove();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("message");
+            const content = input.value.trim();
+            if (!content || isWaitingForResponse) return;
+
+            input.value = "";
+
+            if (!threadId) await createThread();
+
+            appendMessage("user", content);
+            isWaitingForResponse = true;
+            showThinking();
+
+            try {
+                const res = await fetch("/send", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ thread_id: threadId, content })
+                });
+
+                hideThinking();
+                if (!res.ok) throw new Error("Failed to send message");
+                const data = await res.json();
+
+                const botResponse = data.response || data.ai_response || "";
+                if (botResponse) {
+                    appendMessage("bot", botResponse, true);
+                } else {
+                    appendMessage("bot", "I received your message but couldn't generate a response. Please try again.");
+                }
+            } catch (error) {
+                hideThinking();
+                console.error("Error sending message:", error);
+                appendMessage("bot", "Error: Could not send message. Please try again.");
+            } finally {
+                isWaitingForResponse = false;
+            }
+        }
+
+        // Event Listeners
+        document.getElementById("send-btn").addEventListener("click", sendMessage);
+        document.getElementById("new-chat-btn").addEventListener("click", createThread);
+        document.getElementById("nudge-btn").addEventListener("click", () => {
+            const container = document.getElementById("chat-container");
+            container.classList.remove("nudging"); // Reset animation
+            // Force reflow to restart animation
+            void container.offsetWidth;
+            container.classList.add("nudging");
+            
+            // Remove the class after animation completes
+            setTimeout(() => {
+                container.classList.remove("nudging");
+            }, 500);
+        });
+        document.getElementById("message").addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Start first chat automatically
+        createThread();
+    </script>
+</body>
+</html>
