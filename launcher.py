@@ -36,22 +36,18 @@ TOKEN_PATTERNS = [
 # ── Single-instance lock ──────────────────────────────────────────────────────
 
 def already_running():
+    # Port check is the only reliable signal — if port is free, we're not running
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind(("127.0.0.1", FLASK_PORT))
         except OSError:
-            return True  # port already taken → already running
+            return True  # port genuinely in use
+
+    # Port is free — stale lock file from a crashed session, clean it up
     if os.path.exists(LOCK_FILE):
-        try:
-            pid = int(open(LOCK_FILE).read().strip())
-            import ctypes
-            handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
-            if handle:
-                ctypes.windll.kernel32.CloseHandle(handle)
-                return True
-        except Exception:
-            pass
         os.remove(LOCK_FILE)
+
     return False
 
 def write_lock():
@@ -82,15 +78,20 @@ def save_token(token):
 # ── IronClaw ──────────────────────────────────────────────────────────────────
 
 def kill_ironclaw():
-    result = subprocess.run(
-        ["tasklist", "/FI", "IMAGENAME eq ironclaw.exe"],
-        capture_output=True, text=True
-    )
-    if "ironclaw.exe" in result.stdout:
-        print("Stopping existing Iron Claw instance...")
-        subprocess.run(["taskkill", "/F", "/IM", "ironclaw.exe"],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(2)
+    print("Ensuring Iron Claw is stopped...")
+    subprocess.run(["taskkill", "/F", "/IM", "ironclaw.exe"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Wait until it's fully gone from the process list
+    for _ in range(10):
+        time.sleep(1)
+        result = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq ironclaw.exe"],
+            capture_output=True, text=True
+        )
+        if "ironclaw.exe" not in result.stdout:
+            print("Iron Claw stopped.")
+            return
+    print("Warning: Iron Claw may still be running.")
 
 def start_ironclaw():
     if not os.path.exists(IRONCLAW_EXE):
@@ -104,6 +105,8 @@ def start_ironclaw():
         stderr=subprocess.STDOUT,
         text=True,
         bufsize=1,
+        encoding="utf-8",
+        errors="replace",
     )
 
 def capture_token(process, timeout=60):
@@ -161,8 +164,7 @@ def run_flask():
         return {"Authorization": f"Bearer {token}"}
 
     app = Flask(__name__,
-                template_folder=os.path.join(BASE_DIR, "templates"),
-                static_folder=os.path.join(BASE_DIR, "static"))
+                template_folder=os.path.join(BASE_DIR, "templates"))
 
     @app.route("/")
     def index():
