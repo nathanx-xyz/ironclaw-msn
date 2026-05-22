@@ -4,7 +4,7 @@
 
 ## ⚡ Quick Start (Windows)
 
-1. **Install [IronClaw](https://github.com/nearai/ironclaw/releaseslatest)** if you haven't already
+1. **Install [IronClaw](https://github.com/nearai/ironclaw/releases/latest)** if you haven't already
 2. **Download `MSNIronClaw.exe`** from the [Releases](../../releases/latest) page
 3. **Run `MSNIronClaw.exe`**
 
