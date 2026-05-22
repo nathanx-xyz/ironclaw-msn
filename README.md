@@ -73,7 +73,7 @@ python launcher.py
 If you don't trust the pre-built binary (fair enough), build it yourself:
 
 ```bash
-pip install pyinstaller pillow
+pip install pyinstaller
 
 
 pyinstaller --onefile --noconsole ^
